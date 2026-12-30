@@ -9,7 +9,7 @@ import time
 import uuid
 import zipfile
 from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -45,6 +45,9 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
     level=logging.INFO,
 )
+# Prevent python-telegram-bot's HTTP client from printing the bot token URL in logs
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
@@ -659,12 +662,27 @@ async def _execute_job(
 
 
 class _HealthHandler(BaseHTTPRequestHandler):
-    def do_GET(self) -> None:  # noqa: N802
-        if self.path in ("/", "/health", "/healthz"):
+    def _is_health_path(self) -> bool:
+        path = self.path.split("?", 1)[0]
+        return path in ("/", "/health", "/healthz")
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        if self._is_health_path():
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b"OK - Telegram File Converter, Translator & OCR Bot")
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self._is_health_path():
+            body = b"OK - Telegram File Converter, Translator & OCR Bot"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         else:
             self.send_response(404)
             self.end_headers()
@@ -682,7 +700,7 @@ def _start_health_server() -> None:
     except ValueError:
         logger.warning("Ignoring invalid PORT value: %s", port_str)
         return
-    server = HTTPServer(("0.0.0.0", port), _HealthHandler)
+    server = ThreadingHTTPServer(("0.0.0.0", port), _HealthHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     logger.info("Health HTTP server listening on port %d (/health)", port)

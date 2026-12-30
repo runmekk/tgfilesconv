@@ -195,11 +195,11 @@ def ocr_with_tesseract(
                 text = gray_text
 
     warnings: list[str] = []
-    if handwritten:
+    if handwritten and not has_gemini_ocr():
         warnings.append(
             "Handwritten OCR used offline Tesseract fallback. "
             "For much higher accuracy on cursive Tamil/English handwriting, "
-            "add a free GEMINI_API_KEY in .env."
+            "add a free `GEMINI_API_KEY` in `.env`."
         )
     if not text:
         warnings.append("No readable text was detected in this image.")
@@ -273,16 +273,30 @@ def ocr_with_gemini(
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+        f"{GEMINI_MODEL}:generateContent"
     )
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY,
+        },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            err_body = json.loads(exc.read().decode("utf-8", errors="ignore"))
+            detail = str(err_body.get("error", {}).get("message") or "").strip()
+        except Exception:  # noqa: BLE001
+            detail = ""
+        if detail:
+            raise RuntimeError(f"HTTP {exc.code}: {detail[:220]}") from exc
+        raise RuntimeError(f"HTTP {exc.code}: {exc.reason}") from exc
 
     candidates = data.get("candidates") or []
     if not candidates:

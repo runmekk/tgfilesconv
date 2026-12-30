@@ -35,15 +35,15 @@ class OcrOption:
     description: str
 
 
-BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "").strip().strip('"').strip("'")
 MAX_FILE_SIZE_MB: int = int(os.getenv("MAX_FILE_SIZE_MB", "20"))
 MAX_FILE_SIZE_BYTES: int = MAX_FILE_SIZE_MB * 1024 * 1024
 TEMP_DIR: Path = Path(os.getenv("TEMP_DIR", "./tmp_work")).resolve()
 CONVERSION_TIMEOUT_SEC: int = int(os.getenv("CONVERSION_TIMEOUT_SEC", "240"))
 
 # OCR settings
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip().strip('"').strip("'") or "gemini-2.5-flash"
 MAX_OCR_PDF_PAGES: int = int(os.getenv("MAX_OCR_PDF_PAGES", "20"))
 
 IMAGE_INPUT_EXTS: dict[str, str] = {
