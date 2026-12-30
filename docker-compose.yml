@@ -1,0 +1,12 @@
+services:
+  telegram-file-bot:
+    build: .
+    container_name: telegram-file-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - bot_tmp:/app/tmp_work
+
+volumes:
+  bot_tmp:

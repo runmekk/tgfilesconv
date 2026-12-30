@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: telegram-file-converter-bot
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: MAX_FILE_SIZE_MB
+        value: "20"
+      - key: MAX_OCR_PDF_PAGES
+        value: "20"

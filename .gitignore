@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+tmp_work/
+*.log
+.pytest_cache/
+tests/output/
+tests/ocr_output/
+tests/pages_jpg_output/
